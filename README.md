@@ -20,6 +20,7 @@ The app does not upload your whole library by itself. It only sends the current 
 - Timeline parsing: reads Google Takeout sidecar timestamps first, then parses common filename patterns, then falls back to file modified time.
 - Preview conversion: uses `ffmpeg` when available to create previews for videos, HEIC/HEIF/AVIF/TIFF/RAW-like files, and PDFs.
 - Sensitive-photo filtering: single delete, long-press multi-select, and per-folder expanded lists mark files as `excluded` without deleting originals.
+- Parallel automation: auto mode can analyze and approve several pending photos at once, with a default concurrency of 4 and a UI clamp of 1 to 5.
 - Durable records: every analyzed, approved, or excluded item is written to `data/records.json`.
 - Memex export: approved records are exported as a cumulative `.memex` package.
 
@@ -29,6 +30,12 @@ The app does not upload your whole library by itself. It only sends the current 
 git clone https://github.com/GACN/life-reel-ai.git
 cd life-reel-ai
 sh run.sh
+```
+
+On Termux, use the background launcher if you want the local service to keep running while you return to the browser:
+
+```sh
+sh start_background.sh
 ```
 
 Open:
@@ -43,7 +50,7 @@ Then:
 2. Configure an OpenAI-compatible multimodal endpoint and model.
 3. Add an owner hint, for example the main person or point of view to use.
 4. Scan the folders.
-5. Review or enable automation.
+5. Review or enable automation. The default automation concurrency is 4.
 6. Exclude sensitive items before analysis.
 7. Export approved memories as `.memex`.
 

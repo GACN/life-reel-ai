@@ -16,6 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -41,6 +42,14 @@ VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm", ".3gp", ".mts", "
 DOCUMENT_EXTS = {".pdf"}
 MODEL_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 LOCK = threading.Lock()
+
+
+def clamp_concurrency(value: Any) -> int:
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        parsed = 4
+    return max(1, min(5, parsed))
 
 
 @dataclass
@@ -108,6 +117,7 @@ def normalize_state(state: dict[str, Any]) -> dict[str, Any]:
     config.setdefault("vision_base_url", "")
     config.setdefault("vision_model", "")
     config.setdefault("auto_approve", False)
+    config["concurrency"] = clamp_concurrency(config.get("concurrency", 4))
     state.setdefault("cursor", 0)
     state.setdefault("items", [])
     state.setdefault("last_package", "")
@@ -691,6 +701,72 @@ def build_package(state: dict[str, Any], only_unpacked: bool) -> str:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def apply_analysis_result(record_id: str, comment: str, auto_approve: bool) -> bool:
+    with LOCK:
+        state = load_state()
+        item = next((i for i in state["items"] if i.get("id") == record_id), None)
+        if not item or item.get("status") == "excluded":
+            return False
+        item["ai_comment"] = comment
+        if auto_approve and item.get("status") == "pending":
+            item["status"] = "approved"
+            item["approved_at"] = int(time.time())
+            item["user_comment"] = item.get("user_comment") or comment
+        upsert_record(item, {"event": "analyze_batch"})
+        save_state(state)
+        return True
+
+
+def analyze_batch(payload: dict[str, Any]) -> dict[str, Any]:
+    ids = payload.get("ids")
+    if isinstance(ids, str):
+        ids = [ids]
+    if not isinstance(ids, list):
+        ids = []
+    requested_ids = [str(value) for value in ids if str(value).strip()]
+    if not requested_ids:
+        raise ValueError("没有可分析的照片")
+
+    api_key = payload.get("api_key") or os.environ.get("OPENAI_API_KEY", "")
+    concurrency = clamp_concurrency(payload.get("concurrency", 4))
+    auto_approve = bool(payload.get("auto_approve", True))
+
+    with LOCK:
+        state = load_state()
+        state["config"]["concurrency"] = concurrency
+        state["config"]["auto_approve"] = bool(state["config"].get("auto_approve") or auto_approve)
+        save_state(state)
+        by_id = {item.get("id"): item for item in state.get("items", [])}
+        jobs = [
+            (record_id, dict(by_id[record_id]), dict(state["config"]))
+            for record_id in requested_ids
+            if record_id in by_id and by_id[record_id].get("status") == "pending"
+        ]
+
+    if not jobs:
+        with LOCK:
+            return {"changed": 0, "results": [], "state": load_state()}
+
+    results: list[dict[str, Any]] = []
+    max_workers = min(concurrency, len(jobs))
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        future_map = {
+            executor.submit(call_vision_model, item, config, api_key): record_id
+            for record_id, item, config in jobs
+        }
+        for future in as_completed(future_map):
+            record_id = future_map[future]
+            try:
+                comment = future.result()
+                applied = apply_analysis_result(record_id, comment, auto_approve)
+                results.append({"id": record_id, "ok": True, "applied": applied, "comment": comment})
+            except Exception as exc:
+                results.append({"id": record_id, "ok": False, "error": str(exc)})
+
+    with LOCK:
+        return {"changed": sum(1 for result in results if result.get("applied")), "results": results, "state": load_state()}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args: Any) -> None:
         return
@@ -748,6 +824,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         try:
             payload = read_body(self)
+            if self.path == "/api/analyze_batch":
+                json_response(self, analyze_batch(payload))
+                return
             with LOCK:
                 state = load_state()
                 if self.path == "/api/config":

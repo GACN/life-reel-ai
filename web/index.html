@@ -368,6 +368,10 @@
         <option value="true">开启</option>
       </select>
     </div>
+    <div class="field config-field" style="max-width:140px">
+      <label>识别并发</label>
+      <input id="concurrency" type="number" min="1" max="5" step="1" value="4">
+    </div>
     <div class="field save-field">
       <label>&nbsp;</label>
       <button id="saveConfig" class="ghost">保存配置</button>
@@ -470,6 +474,12 @@ function activeItems() {
   return state.items.filter(i => i.status !== 'excluded');
 }
 
+function configuredConcurrency() {
+  const value = Number.parseInt($('concurrency').value, 10);
+  if (!Number.isFinite(value)) return 4;
+  return Math.max(1, Math.min(5, value));
+}
+
 function directoryStats(index) {
   const items = state.items.filter(i => (i.source_dir_index ?? 0) === index);
   const active = items.filter(i => i.status !== 'excluded');
@@ -540,6 +550,7 @@ async function scanNow(dirs) {
       vision_base_url: $('visionBaseUrl').value.trim(),
       vision_model: $('visionModel').value.trim(),
       auto_approve: $('autoApprove').value === 'true',
+      concurrency: configuredConcurrency(),
     })
   }).then(r => r.json());
   if (resp.error) {
@@ -560,6 +571,7 @@ function saveConfig() {
       vision_base_url: $('visionBaseUrl').value.trim(),
       vision_model: $('visionModel').value.trim(),
       auto_approve: $('autoApprove').value === 'true',
+      concurrency: configuredConcurrency(),
       api_key_saved: !!$('apiKey').value.trim(),
     })
   }).then(r => r.json()).then(data => {
@@ -581,6 +593,7 @@ function renderState(data) {
     $('visionBaseUrl').value = data.config.vision_base_url || '';
     $('visionModel').value = data.config.vision_model || '';
     $('autoApprove').value = String(!!data.config.auto_approve);
+    $('concurrency').value = data.config.concurrency || 4;
   }
   if (Array.isArray(data.items)) {
     state.items = data.items;
@@ -870,35 +883,44 @@ async function autoLoop() {
   if (!state.auto || state.autoBusy) return;
   state.autoBusy = true;
   try {
-    if (!pendingItems().length) {
+    const pending = pendingItems();
+    if (!pending.length) {
       setAuto(false);
       return;
     }
-    const item = currentItem();
-    if (!item) {
-      const idx = reviewableIndex(1);
-      if (idx >= 0) selectItem(state.items[idx].id);
-      else setAuto(false);
+    const concurrency = configuredConcurrency();
+    const batch = pending.slice(0, concurrency);
+    if (!batch.length) {
+      setAuto(false);
       return;
     }
-    if (item.status !== 'pending') {
-      const idx = reviewableIndex(1);
-      if (idx >= 0) selectItem(state.items[idx].id);
-      else setAuto(false);
+    if (!currentItem() || currentItem().status !== 'pending') {
+      selectItem(batch[0].id);
+    }
+    $('analyzeStatus').textContent = `自动识别中：本轮 ${batch.length} 张，并发上限 ${concurrency}。`;
+    const resp = await fetch('/api/analyze_batch', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        ids: batch.map(item => item.id),
+        api_key: $('apiKey').value.trim(),
+        concurrency,
+        auto_approve: true,
+      }),
+    }).then(r => r.json());
+    if (resp.error) {
+      $('analyzeStatus').textContent = resp.error;
+      setAuto(false);
       return;
     }
-    if (!item.ai_comment) {
-      await analyzeCurrent();
-      await refreshSilently();
-    }
-    const refreshed = currentItem();
-    if (refreshed && refreshed.status === 'pending') {
-      await approveCurrent(true);
-    }
+    renderState(resp.state || resp);
+    const next = pendingItems()[0];
+    if (next) selectItem(next.id);
+    $('analyzeStatus').textContent = `本轮完成 ${resp.changed || 0} 张，已自动收进回忆。`;
   } finally {
     state.autoBusy = false;
     if (state.auto) {
-      setTimeout(autoLoop, 600);
+      setTimeout(autoLoop, 200);
     }
   }
 }
@@ -949,6 +971,7 @@ $('scanBtn').onclick = async () => {
       vision_base_url: $('visionBaseUrl').value.trim(),
       vision_model: $('visionModel').value.trim(),
       auto_approve: $('autoApprove').value === 'true',
+      concurrency: configuredConcurrency(),
     })
   }).then(r => r.json());
   if (resp.error) {
@@ -966,6 +989,7 @@ $('prevBtn').onclick = prevItem;
 $('nextBtn').onclick = nextItem;
 $('autoBtn').onclick = async () => {
   if (!state.auto) {
+    $('autoApprove').value = 'true';
     await saveConfig();
   }
   setAuto(!state.auto);
