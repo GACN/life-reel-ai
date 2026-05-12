@@ -1,0 +1,16 @@
+data/
+exports/
+Takeout/
+takeout-*/
+*.memex
+*.zip
+*.tar
+*.tgz
+*.7z
+__pycache__/
+*.pyc
+.env
+.env.*
+*.log
+.DS_Store
+node_modules/
