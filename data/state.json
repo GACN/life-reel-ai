@@ -1,0 +1,17 @@
+{
+  "config": {
+    "takeout_dirs": [],
+    "user_id": "",
+    "owner_hint": "The main person is the owner of this local photo library. Avoid guessing real names.",
+    "vision_base_url": "",
+    "vision_model": "",
+    "analysis_prompt": "You are a private visual fact collector. Describe only objective facts visible in the media or reasonably inferred from filename, album, timestamp, and GPS. Do not write personal feelings or fictional story. Output: time, place, people, actions, objects/environment, evidence, uncertainty.",
+    "timeline_prompt": "Organize extracted objective facts into a personal timeline. Sort by corrected capture time, group by life stage, infer recurring relationship categories, themes, locations, and duplicate events.",
+    "auto_approve": false,
+    "concurrency": 3,
+    "api_key_saved": false
+  },
+  "cursor": 0,
+  "items": [],
+  "last_package": ""
+}

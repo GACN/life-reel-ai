@@ -1,16 +1,24 @@
-data/
-exports/
+data/previews/
+data/video_frames/
+exports/*
+!exports/.gitkeep
 Takeout/
 takeout-*/
+Google Photos/
 *.memex
 *.zip
 *.tar
 *.tgz
 *.7z
+*.apk
+*.keystore
 __pycache__/
 *.pyc
 .env
 .env.*
 *.log
+server.pid
 .DS_Store
 node_modules/
+android/build/
+*.idsig

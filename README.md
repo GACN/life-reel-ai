@@ -1,41 +1,31 @@
 # Life Reel AI
 
-Life Reel AI is a local web review tool for turning an old photo folder into an AI-described memory timeline.
+Life Reel AI is a local-first photo fact extraction, timeline, and story-planning tool. It helps you scan a photo/video folder, use an OpenAI-compatible multimodal model to extract objective facts, organize those facts into a life timeline, and optionally generate an original story outline from the timeline.
 
-It is designed for people who already have years of photos in folders, exports, or Google Photos Takeout archives and want to:
+The project is designed to keep private data local. The public repository contains only the app code and blank runtime data files. Do not commit real photos, generated records, API keys, logs, or story exports.
 
-- scan an album folder locally,
-- review photos like a life reel,
-- send selected images to a cloud multimodal model,
-- generate richer first-person memory descriptions,
-- exclude sensitive photos before analysis,
-- persist every analyzed/approved record locally,
-- export approved memories as a `.memex` restore package for [Memex](https://github.com/memex-lab/memex).
+## What It Does
 
-The app does not upload your whole library by itself. It only sends the current image preview to the model endpoint you configure when you click analyze or enable automation.
+- **Photo Analysis**: scan a folder, preview media, exclude sensitive items, and extract objective facts.
+- **Life Timeline**: organize extracted facts by time, life stage, theme, and relationship category.
+- **Story Lab**: generate original story planning material from the timeline without changing the fact database.
+- **Configuration**: set your own OpenAI-compatible endpoint, model name, API key, concurrency, and prompts.
+- **TXT Export**: download generated story material as a plain text file.
 
-## Features
+## Privacy Model
 
-- Folder queue: add one or more album/Takeout directories and process them in order.
-- Timeline parsing: reads Google Takeout sidecar timestamps first, then parses common filename patterns, then falls back to file modified time.
-- Preview conversion: uses `ffmpeg` when available to create previews for videos, HEIC/HEIF/AVIF/TIFF/RAW-like files, and PDFs.
-- Sensitive-photo filtering: single delete, long-press multi-select, and per-folder expanded lists mark files as `excluded` without deleting originals.
-- Parallel automation: auto mode can analyze and approve several pending photos at once, with a default concurrency of 4 and a UI clamp of 1 to 5.
-- Durable records: every analyzed, approved, or excluded item is written to `data/records.json`.
-- Memex export: approved records are exported as a cumulative `.memex` package.
+- The app runs locally at `http://127.0.0.1:8765`.
+- API keys are stored only in browser `localStorage` if you enter them in the UI.
+- The repository does not include any default API provider or secret key.
+- The app sends media previews only when you explicitly analyze an item or run batch analysis.
+- Original files are never deleted. UI delete/exclude means “do not analyze or include in timeline.”
 
-## Quick Start
+## Quick Start: Local Web App
 
 ```sh
 git clone https://github.com/GACN/life-reel-ai.git
 cd life-reel-ai
 sh run.sh
-```
-
-On Termux, use the background launcher if you want the local service to keep running while you return to the browser:
-
-```sh
-sh start_background.sh
 ```
 
 Open:
@@ -44,56 +34,71 @@ Open:
 http://127.0.0.1:8765
 ```
 
-Then:
+On Termux or Android shell environments, you can keep it running in the background:
 
-1. Add one or more album folders.
-2. Configure an OpenAI-compatible multimodal endpoint and model.
-3. Add an owner hint, for example the main person or point of view to use.
-4. Scan the folders.
-5. Review or enable automation. The default automation concurrency is 4.
-6. Exclude sensitive items before analysis.
-7. Export approved memories as `.memex`.
+```sh
+sh start_background.sh
+```
 
-## Model Endpoint
+## Basic Workflow
 
-The backend calls:
+1. Open `Configuration`.
+2. Enter your OpenAI-compatible `Base URL`, model name, and API key.
+3. Adjust the objective-fact prompt if needed.
+4. Open `Photo Analysis`.
+5. Add a photo/video folder path.
+6. Click `Scan`.
+7. Delete/exclude items you do not want to analyze.
+8. Click `Batch Objective Analysis` or analyze items one by one.
+9. Open `Life Timeline` to inspect the organized data.
+10. Open `Story Lab` to generate optional story planning material and download TXT.
+
+## Model Requirements
+
+The model endpoint must support:
 
 ```text
 POST {base_url}/chat/completions
 ```
 
-with OpenAI-compatible multimodal message content. API keys are not stored in this repository. The browser stores the key in `localStorage` for convenience; keep the app local to your own device.
+For photo analysis, the endpoint must accept OpenAI-compatible multimodal messages with `image_url` content. For Story Lab, text-only chat completion support is enough.
 
-## Data Files
+## Runtime Files
 
-Runtime data is intentionally ignored by Git:
+These files are local runtime data and should not be committed with private content:
 
-- `data/state.json`: UI/config state.
-- `data/records.json`: persistent memory records.
-- `data/previews/`: generated image previews.
-- `exports/*.memex`: generated Memex packages.
+- `data/state.json`: UI state and non-secret configuration.
+- `data/records.json`: extracted fact records.
+- `data/activity.log`: scan/analyze/story logs.
+- `data/previews/`: generated media previews.
+- `data/story_project.json`: generated story project state.
+- `exports/`: TXT and package outputs.
 
-Do not commit real photo exports, records, API keys, or generated Memex packages.
+The repository ships with empty/safe placeholder versions where needed.
 
-## Memex Workflow
+## Android APK
 
-Memex currently accepts `.memex` restore packages through its backup/restore flow. Life Reel AI creates compatible packages so older photo libraries can be reviewed, narrated, and imported as timeline cards.
+The Release page includes an Android APK wrapper. The APK opens the local Life Reel AI web interface and provides instructions for starting the local backend. On Android, Python execution still requires a local environment such as Termux unless you deploy a separate backend.
 
-This is useful when a user starts using Memex after years of existing photos and wants an assisted migration path instead of manually submitting each old memory.
+Recommended Android flow:
 
-## Requirements
+1. Install Termux.
+2. Clone this repository in Termux.
+3. Run `sh start_background.sh`.
+4. Install the APK from Releases.
+5. Open the APK and configure your model endpoint.
 
-- Python 3.10+
-- Optional but recommended: `ffmpeg` and `ffprobe`
+## GitHub Pages Demo
 
-No Python package dependencies are required; the server uses the standard library.
+GitHub Pages serves the static frontend for preview/documentation. Full photo scanning and model calls require the local backend because browsers cannot scan arbitrary device folders by themselves.
 
-## Privacy Notes
+## Security Checklist Before Publishing Your Fork
 
-- Original files are never deleted by the app.
-- "Delete" in the UI means "exclude from upload/analysis/export."
-- Only the selected/active preview is sent to the configured model endpoint.
-- Review `data/records.json` before sharing exports or screenshots.
+- Remove `data/records.json` if it contains real facts.
+- Remove `data/state.json` if it contains private folder paths.
+- Remove generated previews, logs, and exports.
+- Do not commit API keys.
+- Do not commit raw photo/video archives.
 
 ## License
 

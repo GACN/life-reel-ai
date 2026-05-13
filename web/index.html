@@ -5,1041 +5,1097 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Life Reel AI</title>
   <style>
-    :root{
+    :root {
       color-scheme: light;
-      --bg: #f6f5f2;
-      --surface: #ffffff;
-      --surface-2: #f0eee8;
-      --text: #1f1f1f;
-      --muted: #66615a;
-      --primary: #1a73e8;
-      --primary-2: #0f5dd8;
-      --border: #ddd7cd;
-      --good: #2e7d32;
-      --warn: #b26a00;
-      --bad: #c62828;
-      --shadow: 0 8px 24px rgba(0,0,0,.08);
-      --radius: 14px;
+      --bg: #f7f7f4;
+      --surface: #fff;
+      --surface-2: #eef2ee;
+      --text: #1b1d1f;
+      --muted: #62645f;
+      --border: #dbddd6;
+      --primary: #225ea8;
+      --primary-2: #174a85;
+      --green: #2e6f57;
+      --amber: #9b6413;
+      --coral: #ad4d45;
+      --shadow: 0 12px 30px rgba(30,34,32,.08);
+      --r: 8px;
     }
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      font: 14px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC",sans-serif;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
       background: var(--bg);
       color: var(--text);
+      font: 14px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", sans-serif;
+      letter-spacing: 0;
     }
-    header{
-      position: sticky;
-      top: 0;
-      z-index: 5;
-      background: rgba(246,245,242,.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-    .bar{
-      max-width: 1600px;
-      margin: 0 auto;
-      padding: 14px 16px;
-      display:flex;
-      gap:12px;
-      flex-wrap:wrap;
-      align-items:end;
-    }
-    .bar.collapsed{
-      align-items:center;
-      padding: 10px 16px;
-    }
-    .bar.collapsed .config-field,
-    .bar.collapsed .queue-field,
-    .bar.collapsed .save-field,
-    .bar.collapsed .scan-field{
-      display:none;
-    }
-    body.multi-select .item{grid-template-columns:28px 88px 1fr auto}
-    .brand{
-      min-width: 220px;
-      flex: 1 1 220px;
-    }
-    .bar.collapsed .brand{
-      flex: 1 1 auto;
-    }
-    .brand h1{
-      margin:0;
-      font-size: 18px;
-      line-height:1.2;
-      letter-spacing:0;
-    }
-    .brand p{margin:4px 0 0;color:var(--muted);font-size:12px}
-    .field{
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-      min-width: 160px;
-      flex: 1 1 180px;
-    }
-    .field.wide{flex: 2 1 340px}
-    .queue-field{flex: 2 1 520px}
-    .directory-tools{display:flex;gap:8px;align-items:center}
-    .directory-tools input{flex:1 1 auto;min-width:220px}
-    .directory-list{
-      margin-top:8px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      background:#fbfaf7;
-      max-height:150px;
-      overflow:auto;
-    }
-    .directory-list.collapsed{display:none}
-    .directory-row{
-      display:grid;
-      grid-template-columns:24px 1fr auto auto auto;
-      gap:8px;
-      align-items:center;
-      padding:8px 10px;
-      border-bottom:1px solid var(--border);
-      font-size:12px;
-    }
-    .directory-row:last-child{border-bottom:0}
-    .directory-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-    .directory-count{font-size:12px;color:var(--muted)}
-    label{font-size:12px;color:var(--muted)}
-    input, textarea, select, button{
+    button, input, select, textarea {
       font: inherit;
-      border-radius: 12px;
+      color: inherit;
       border: 1px solid var(--border);
+      border-radius: var(--r);
       background: var(--surface);
-      color: var(--text);
-      padding: 11px 12px;
+      padding: 10px 12px;
       outline: none;
     }
-    input:focus, textarea:focus, select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,115,232,.12)}
-    button{
-      cursor:pointer;
-      background: var(--surface);
-      transition: .15s ease;
-      white-space:nowrap;
+    button { cursor: pointer; min-height: 40px; transition: .15s ease; }
+    button:hover { border-color: #b7bab2; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-2); }
+    button.good { background: #e4f1ea; color: var(--green); border-color: #c4ddcf; }
+    button.warn { background: #fff0d8; color: var(--amber); border-color: #ebd0a3; }
+    button.bad { background: #fde9e6; color: var(--coral); border-color: #efc5bf; }
+    button.ghost { background: transparent; }
+    button.chip {
+      min-height: 34px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
     }
-    button.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
-    button.primary:hover{background:var(--primary-2)}
-    button.ghost{background:transparent}
-    button.good{background:#eaf5eb;border-color:#c7e3c9;color:var(--good)}
-    button.warn{background:#fff4e5;border-color:#f4d49e;color:var(--warn)}
-    button.bad{background:#fdeaea;border-color:#f4c0c0;color:var(--bad)}
-    button:disabled{opacity:.55;cursor:not-allowed}
-    main{
-      max-width: 1600px;
+    button.chip.active, .nav-btn.active { background: #dce9fb; color: #123e70; border-color: #bfd5f0; }
+    textarea { min-height: 130px; resize: vertical; }
+    label { display: block; color: var(--muted); font-size: 12px; margin: 0 0 6px; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(247,247,244,.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+    .topbar {
+      max-width: 1500px;
       margin: 0 auto;
-      padding: 16px;
-      display:grid;
-      grid-template-columns: 360px 1fr;
-      gap:16px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
     }
-    body.config-collapsed aside,
-    body.config-collapsed section{
-      min-height: calc(100vh - 78px);
-    }
-    aside, section{
+    .brand h1 { margin: 0; font-size: 20px; line-height: 1.15; font-weight: 760; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .nav-btn { background: #fff; min-height: 38px; }
+    .view { display: none; max-width: 1500px; margin: 0 auto; padding: 16px; }
+    .view.active { display: block; }
+    .panel {
       background: var(--surface);
-      border:1px solid var(--border);
-      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
       box-shadow: var(--shadow);
-      min-height: calc(100vh - 118px);
     }
-    aside{overflow:hidden;display:flex;flex-direction:column}
-    .panel-head{
-      padding:14px 14px 10px;
-      border-bottom:1px solid var(--border);
-      background: linear-gradient(180deg, #fff, #fbfaf7);
+    .panel-head {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fbfbf8;
+      border-radius: var(--r) var(--r) 0 0;
     }
-    .panel-head h2{margin:0;font-size:14px}
-    .panel-head .sub{margin-top:4px;color:var(--muted);font-size:12px}
-    .list{
-      overflow:auto;
-      padding:8px;
-      display:flex;
-      flex-direction:column;
-      gap:8px;
+    .panel-head h2, .block h3 { margin: 0; font-size: 14px; line-height: 1.2; }
+    .sub, .status { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .grid-analysis { display: grid; grid-template-columns: 320px minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+    .grid-timeline { display: grid; grid-template-columns: 280px minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+    .grid-config { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .sticky { position: sticky; top: 78px; max-height: calc(100vh - 94px); overflow: auto; }
+    .block { padding: 14px; border-bottom: 1px solid var(--border); }
+    .block:last-child { border-bottom: 0; }
+    .field-stack { display: grid; gap: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .two { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+    .statgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat { border: 1px solid var(--border); border-radius: var(--r); padding: 10px; background: #fff; }
+    .stat b { display: block; font-size: 21px; line-height: 1.1; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .directory-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: #fff;
+      margin-top: 8px;
     }
-    .item{
-      display:grid;
-      grid-template-columns: 88px 1fr auto;
-      gap:10px;
-      align-items:start;
-      padding:10px;
-      border-radius:12px;
-      border:1px solid transparent;
-      background:#faf9f6;
-      cursor:pointer;
+    .directory-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .queue-list {
+      position: relative;
+      height: calc(100vh - 180px);
+      overflow: auto;
+      contain: strict;
+      background: #fff;
     }
-    .item.excluded{opacity:.45;background:#f1efea}
-    .select-box{display:none;align-self:center}
-    body.multi-select .select-box{display:block}
-    .icon-btn{
-      width:36px;height:36px;
-      padding:0;
-      display:inline-flex;
-      align-items:center;
-      justify-content:center;
-      border-radius:18px;
-      color:var(--bad);
-      background:#fff;
+    .queue-spacer { position: relative; width: 100%; }
+    .queue-window { position: absolute; left: 0; right: 0; top: 0; display: grid; gap: 8px; padding: 10px; }
+    .queue-item {
+      height: 92px;
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid transparent;
+      border-radius: var(--r);
+      padding: 8px;
+      background: #fbfbf8;
+      cursor: pointer;
     }
-    .bulk-bar{
-      display:none;
-      gap:8px;
-      align-items:center;
-      padding:10px 12px;
-      border-bottom:1px solid var(--border);
-      background:#fff;
+    .queue-item.active { border-color: var(--primary); background: #eef5ff; }
+    .queue-item img {
+      width: 74px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #eef0ec;
     }
-    body.multi-select .bulk-bar{display:flex}
-    .dir-items{
-      display:none;
-      grid-column:1 / -1;
-      border-top:1px solid var(--border);
-      padding-top:8px;
-      margin-top:4px;
-      max-height:220px;
-      overflow:auto;
+    .queue-item h3 { margin: 0; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+    .queue-item p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .media-preview { width: 100%; max-height: 380px; object-fit: contain; background: #eef0ec; border-bottom: 1px solid var(--border); display: block; }
+    .fact-text { width: 100%; min-height: 250px; }
+    .log-box {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: #101418;
+      color: #dbe7df;
+      padding: 10px;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    .directory-row.open .dir-items{display:block}
-    .dir-item{
-      display:grid;
-      grid-template-columns:48px 1fr auto;
-      gap:8px;
-      align-items:center;
-      padding:6px 0;
+    .log-line { margin-bottom: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .person, .relation {
+      width: 100%;
+      text-align: left;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+      background: #fff;
     }
-    .dir-item img{width:44px;height:44px;border-radius:8px;object-fit:cover}
-    .dir-item.excluded{opacity:.45}
-    .queue-strip{
-      display:flex;
-      gap:8px;
-      overflow-x:auto;
-      padding:10px 14px;
-      border-bottom:1px solid var(--border);
-      background:#fff;
+    .person small, .relation small { color: var(--muted); }
+    .search { width: 100%; background: #fff; border-radius: 999px; padding: 11px 16px; margin-bottom: 12px; }
+    .timeline-toolbar { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 14px; margin-bottom: 12px; }
+    input[type="range"] { width: 100%; padding: 0; accent-color: var(--primary); }
+    .timeline { position: relative; padding: 6px 0 18px; }
+    .timeline::before { content: ""; position: absolute; left: 148px; top: 0; bottom: 0; width: 2px; background: #d7ddd5; }
+    .year-band { margin: 16px 0 8px; padding: 9px 14px 9px 170px; color: var(--muted); font-weight: 700; }
+    .event { position: relative; display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 22px; padding: 8px 0; }
+    .event-time { text-align: right; color: var(--muted); font-size: 12px; padding-top: 12px; }
+    .event-card {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: #fff;
+      box-shadow: 0 4px 16px rgba(30,34,32,.05);
+      cursor: pointer;
+      padding: 12px;
     }
-    .strip-thumb{
-      flex:0 0 auto;
-      width:74px;
-      border:1px solid var(--border);
-      border-radius:12px;
-      padding:4px;
-      background:#faf9f6;
-      cursor:pointer;
+    .event-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(34,94,168,.12); }
+    .event-card::before {
+      content: "";
+      position: absolute;
+      left: -29px;
+      top: 22px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 3px solid var(--bg);
     }
-    .strip-thumb.active{border-color:var(--primary);background:#eef4ff}
-    .strip-thumb img{width:64px;height:64px;object-fit:cover;border-radius:9px;display:block}
-    .strip-thumb span{display:block;margin-top:3px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .item.active{border-color:var(--primary);background:#eef4ff}
-    .thumb{
-      width:88px;height:88px;border-radius:10px;object-fit:cover;background:#ddd;
+    .event h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+    .event p { margin: 7px 0 0; color: #363a36; white-space: pre-wrap; }
+    .meta-line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      min-height: 26px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: #314139;
+      font-size: 12px;
     }
-    .meta{min-width:0}
-    .title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .lines{margin-top:4px;color:var(--muted);font-size:12px;display:flex;flex-direction:column;gap:2px}
-    section{
-      overflow:hidden;
-      display:grid;
-      grid-template-rows:auto 1fr auto;
+    .tag.warn { background: #fff0d8; color: var(--amber); }
+    .detail-body { padding: 14px; }
+    .detail-body h2 { margin: 0; font-size: 18px; line-height: 1.25; }
+    .detail-body p { margin: 10px 0 0; white-space: pre-wrap; }
+    .kv { display: grid; grid-template-columns: 76px 1fr; gap: 8px; margin-top: 14px; font-size: 12px; }
+    .kv div:nth-child(odd) { color: var(--muted); }
+    details { border-top: 1px solid var(--border); }
+    summary { cursor: pointer; padding: 14px; font-weight: 700; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    .details-body { padding: 0 14px 14px; display: grid; gap: 10px; }
+    .empty { padding: 28px; text-align: center; color: var(--muted); }
+    .load-more { display: flex; justify-content: center; padding: 10px 0 30px; }
+    .story-season {
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 14px;
+      background: #fff;
+      margin-bottom: 12px;
     }
-    .viewer{
-      padding:14px;
-      display:grid;
-      grid-template-columns: 1.35fr .95fr;
-      gap:14px;
-      min-height: 0;
+    .story-season h3 { margin: 0; font-size: 16px; }
+    .story-season ul { margin: 10px 0 0; padding-left: 18px; }
+    @media (max-width: 1180px) {
+      .grid-analysis, .grid-timeline, .grid-config { grid-template-columns: 1fr; }
+      .sticky { position: static; max-height: none; }
+      .queue-list { height: 540px; }
     }
-    .preview{
-      border:1px solid var(--border);
-      border-radius:14px;
-      overflow:hidden;
-      background:#111;
-      min-height: 520px;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-    }
-    .preview img{
-      max-width:100%;
-      max-height:75vh;
-      object-fit:contain;
-      display:block;
-    }
-    .stack{
-      display:flex;
-      flex-direction:column;
-      gap:12px;
-      min-width:0;
-    }
-    .card{
-      border:1px solid var(--border);
-      border-radius:14px;
-      background:#fcfbf8;
-      padding:12px;
-    }
-    .row{
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      align-items:center;
-    }
-    .kv{
-      display:grid;
-      grid-template-columns: 90px 1fr;
-      gap:6px 10px;
-      font-size:13px;
-    }
-    .kv div:nth-child(odd){color:var(--muted)}
-    textarea{
-      width:100%;
-      min-height:160px;
-      resize:vertical;
-      line-height:1.55;
-    }
-    .status{
-      font-size:12px;color:var(--muted);
-    }
-    .footer{
-      border-top:1px solid var(--border);
-      padding:12px 14px;
-      background:#fff;
-      display:flex;
-      gap:8px;
-      flex-wrap:wrap;
-      justify-content:space-between;
-      align-items:center;
-    }
-    .left-actions,.right-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .pill{
-      padding:6px 10px;border-radius:999px;font-size:12px;background:#f1efe9;border:1px solid var(--border)
-    }
-    a{color:var(--primary);text-decoration:none}
-    .small{font-size:12px;color:var(--muted)}
-    @media (max-width: 1080px){
-      main{grid-template-columns:1fr}
-      aside,section{min-height:auto}
-      .viewer{grid-template-columns:1fr}
-      .preview{min-height:380px}
+    @media (max-width: 760px) {
+      .topbar { grid-template-columns: 1fr; }
+      nav { justify-content: flex-start; }
+      .view { padding: 10px; }
+      .timeline-toolbar { grid-template-columns: 1fr; }
+      .timeline::before { left: 18px; }
+      .year-band { padding-left: 42px; }
+      .event { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+      .event-time { font-size: 0; padding: 0; }
+      .event-card::before { left: -23px; }
+      .queue-item { grid-template-columns: 58px minmax(0,1fr) auto; }
+      .queue-item img { width: 58px; height: 44px; }
     }
   </style>
 </head>
 <body>
-<header>
-  <div class="bar" id="configBar">
-    <div class="brand">
-      <h1>Life Reel AI</h1>
-      <p>Album folder -> AI scene narration -> local memory database -> export</p>
-    </div>
-    <div class="field queue-field">
-      <label>相册目录队列 <span id="directoryCount" class="directory-count">0 个目录</span></label>
-      <div class="directory-tools">
-        <input id="directoryInput" placeholder="/path/to/your/album-or-takeout-folder">
-        <button id="addDirectory" class="ghost">添加目录</button>
-        <button id="toggleDirectories" class="ghost">收起列表</button>
+  <header>
+    <div class="topbar">
+      <div class="brand">
+        <h1>Life Reel AI</h1>
+        <p id="subtitle">先采集客观事实，再整理成人生时间线和故事线</p>
       </div>
-      <div class="directory-list" id="directoryList"></div>
+      <nav>
+        <button class="nav-btn active" data-view="analysisView">照片分析</button>
+        <button class="nav-btn" data-view="timelineView">人生时间线</button>
+        <button class="nav-btn" data-view="storyView">故事创作</button>
+        <button class="nav-btn" data-view="configView">配置</button>
+      </nav>
     </div>
-    <div class="field config-field">
-      <label>Memex 用户名</label>
-      <input id="userId" placeholder="你的Memex用户名">
-    </div>
-    <div class="field config-field">
-      <label>OpenAI 兼容 Base URL</label>
-      <input id="visionBaseUrl" placeholder="http://127.0.0.1:xxxx/v1">
-    </div>
-    <div class="field config-field">
-      <label>模型名</label>
-      <input id="visionModel" placeholder="gpt-4o-mini">
-    </div>
-    <div class="field config-field">
-      <label>API Key</label>
-      <input id="apiKey" placeholder="保存在本浏览器 localStorage">
-    </div>
-    <div class="field config-field">
-      <label>用户线索</label>
-      <input id="ownerHint" value="Describe the main person, point of view, and identity clues.">
-    </div>
-    <div class="field config-field">
-      <label>自动模式</label>
-      <select id="autoApprove">
-        <option value="false">关闭</option>
-        <option value="true">开启</option>
-      </select>
-    </div>
-    <div class="field config-field" style="max-width:140px">
-      <label>识别并发</label>
-      <input id="concurrency" type="number" min="1" max="5" step="1" value="4">
-    </div>
-    <div class="field save-field">
-      <label>&nbsp;</label>
-      <button id="saveConfig" class="ghost">保存配置</button>
-    </div>
-    <div class="field scan-field">
-      <label>&nbsp;</label>
-      <button id="scanBtn" class="primary">扫描相册</button>
-    </div>
-    <div class="field" style="flex:0 0 auto;min-width:116px">
-      <label>&nbsp;</label>
-      <button id="toggleConfig" class="ghost">收起配置</button>
-    </div>
-  </div>
-</header>
+  </header>
 
-<main>
-  <aside>
-    <div class="panel-head">
-      <h2>照片队列</h2>
-      <div class="sub" id="queueSummary">未扫描</div>
-    </div>
-    <div class="bulk-bar">
-      <span class="pill" id="selectedCount">已选 0</span>
-      <button id="bulkDelete" class="bad">删除所选</button>
-      <button id="selectAllVisible" class="ghost">全选列表</button>
-      <button id="exitMulti" class="ghost">退出多选</button>
-    </div>
-    <div class="list" id="list"></div>
-  </aside>
-
-  <section>
-    <div class="panel-head">
-      <h2 id="detailTitle">未选择照片</h2>
-      <div class="sub" id="detailSub">先扫描相册目录，然后点一张照片。</div>
-    </div>
-    <div class="queue-strip" id="queueStrip"></div>
-    <div class="viewer">
-      <div class="preview" id="previewWrap">
-        <img id="preview" alt="" style="display:none">
-        <div id="previewEmpty" class="small">没有预览</div>
-      </div>
-      <div class="stack">
-        <div class="card">
-          <div class="kv" id="kv"></div>
+  <main id="analysisView" class="view active">
+    <div class="grid-analysis">
+      <aside class="panel sticky">
+        <div class="panel-head">
+          <h2>照片分析</h2>
+          <div class="sub">从文件夹扫描媒体，用模型提取客观事实</div>
         </div>
-        <div class="card">
-          <div class="row" style="justify-content:space-between">
-            <strong>AI 评论</strong>
-            <span class="pill" id="statusPill">pending</span>
+        <div class="block field-stack">
+          <div>
+            <label>照片/视频目录</label>
+            <input id="directoryInput" placeholder="/path/to/Google Photos or /storage/emulated/0/DCIM/Camera">
           </div>
-          <div style="height:8px"></div>
-          <textarea id="comment"></textarea>
-          <div style="height:10px"></div>
           <div class="row">
-            <button id="analyzeBtn" class="primary">分析并生成评论</button>
-            <button id="approveBtn" class="good">是，收进回忆</button>
-            <button id="skipBtn" class="warn">跳过</button>
-            <button id="rejectBtn" class="bad">不合适</button>
+            <button id="addDirectory" class="ghost">添加目录</button>
+            <button id="scanBtn" class="primary">扫描</button>
           </div>
-          <div style="height:8px"></div>
-          <div class="status" id="analyzeStatus">等待扫描。</div>
+          <div id="directoryList"></div>
         </div>
-      </div>
+        <div class="block">
+          <div class="statgrid">
+            <div class="stat"><b id="totalItems">0</b><span>扫描媒体</span></div>
+            <div class="stat"><b id="pendingItems">0</b><span>待分析</span></div>
+            <div class="stat"><b id="approvedItems">0</b><span>已确认</span></div>
+            <div class="stat"><b id="failedItems">0</b><span>模型失败</span></div>
+          </div>
+        </div>
+        <div class="block field-stack">
+          <div class="row">
+            <button id="analyzeCurrent" class="primary">分析当前</button>
+            <button id="autoAnalyze" class="ghost">批量客观分析</button>
+          </div>
+          <div class="status" id="analysisStatus">等待操作。</div>
+        </div>
+        <div class="block field-stack">
+          <h3>实时日志</h3>
+          <div class="log-box" id="logBox"></div>
+        </div>
+      </aside>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>媒体队列</h2>
+          <div class="sub" id="queueSummary">未扫描</div>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </section>
+
+      <aside class="panel sticky">
+        <img id="analysisMedia" class="media-preview" alt="" style="display:none">
+        <div class="block">
+          <h3 id="analysisTitle">选择一张照片</h3>
+          <div class="sub" id="analysisSub">这里编辑的是客观事实，不写主观回忆。</div>
+        </div>
+        <div class="block field-stack">
+          <label>客观事实</label>
+          <textarea id="factText" class="fact-text"></textarea>
+          <div class="row">
+            <button id="approveFact" class="good">确认事实</button>
+            <button id="skipFact" class="warn">跳过</button>
+            <button id="rejectFact" class="bad">排除这张</button>
+          </div>
+          <div class="status" id="factStatus">未选择。</div>
+        </div>
+      </aside>
     </div>
-    <div class="footer">
-      <div class="left-actions">
-        <button id="prevBtn">上一张</button>
-        <button id="nextBtn">下一张</button>
-        <button id="autoBtn">自动开始</button>
-        <span class="pill" id="cursorPill">0 / 0</span>
-      </div>
-      <div class="right-actions">
-        <button id="packageBtn" class="primary">打包已确认内容</button>
-        <span class="small" id="packageInfo">尚未导出</span>
-      </div>
+  </main>
+
+  <main id="timelineView" class="view">
+    <div class="grid-timeline">
+      <aside class="panel sticky">
+        <div class="panel-head">
+          <h2>数据时间线</h2>
+          <div class="sub">只分析照片分析产出的数据，不加载图片</div>
+        </div>
+        <div class="block">
+          <div class="statgrid">
+            <div class="stat"><b id="eventCount">0</b><span>记忆事件</span></div>
+            <div class="stat"><b id="fixedCount">0</b><span>纠正时间</span></div>
+          </div>
+        </div>
+        <div class="block">
+          <h3>人生分季</h3>
+          <div class="chips" id="seasonChips"></div>
+        </div>
+        <div class="block">
+          <h3>人物关系</h3>
+          <div id="peopleList"></div>
+        </div>
+        <div class="block">
+          <h3>主题</h3>
+          <div class="chips" id="themeChips"></div>
+        </div>
+      </aside>
+
+      <section>
+        <input class="search" id="search" placeholder="搜索人物、地点、事件、文件名">
+        <div class="panel timeline-toolbar">
+          <button id="clearFilters" class="ghost">清除筛选</button>
+          <div>
+            <label id="yearLabel">年份范围</label>
+            <input id="yearRange" type="range" min="2014" max="2025" value="2025">
+          </div>
+          <select id="sortMode">
+            <option value="asc">从早到晚</option>
+            <option value="desc">从近到远</option>
+          </select>
+        </div>
+        <div class="timeline" id="timeline"></div>
+        <div class="load-more"><button id="loadMore" class="ghost">显示更多</button></div>
+      </section>
+
+      <aside class="panel sticky">
+        <div class="detail-body">
+          <h2 id="detailTitle">选择一段记忆</h2>
+          <div class="sub" id="detailSub">时间线来自 records/state 数据源。</div>
+          <p id="detailSummary"></p>
+          <div class="meta-line" id="detailTags"></div>
+          <div class="kv" id="detailKv"></div>
+        </div>
+        <details>
+          <summary>上传更新数据集</summary>
+          <div class="details-body">
+            <input id="datasetFile" type="file" accept=".json,application/json">
+            <textarea id="datasetText" placeholder='{"records": {...}} 或 {"items": [...]}'></textarea>
+            <button id="importDataset" class="primary">增量导入</button>
+            <div class="status" id="importStatus">会按 id 和原始路径判断重复。</div>
+          </div>
+        </details>
+      </aside>
     </div>
-  </section>
-</main>
+  </main>
 
-<script>
-const state = {
-  items: [],
-  takeoutDirs: [],
-  selectedId: null,
-  auto: false,
-  apiKey: "",
-  pollTimer: null,
-  autoBusy: false,
-  selectedIds: new Set(),
-  multiSelect: false,
-};
+  <main id="storyView" class="view">
+    <div class="grid-config">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>故事创作</h2>
+          <div class="sub">基于客观事实库生成四季成长故事的创作种子</div>
+        </div>
+        <div class="block">
+          <div class="row">
+            <select id="storySeason">
+              <option value="all">全四季</option>
+            </select>
+            <button id="refreshStory" class="ghost">刷新种子</button>
+            <button id="generateOutline" class="primary">模型生成四季规划</button>
+            <button id="generateEpisodes" class="ghost">生成8集大纲</button>
+            <button id="generateDialogue" class="ghost">生成台词</button>
+            <button id="generateScript" class="ghost">生成剧本</button>
+            <button id="generateAll" class="warn">一键批量</button>
+            <button id="downloadStory" class="good">下载TXT</button>
+          </div>
+          <div class="status" id="storyStatus">这里会调用模型分析人生时间线，生成原创中国语境青春成长故事。</div>
+        </div>
+        <div class="block" id="storyOutput"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>创作说明</h2>
+          <div class="sub">Original story lab; facts and creative writing stay separate</div>
+        </div>
+        <div class="block">
+          <p>事实层负责回答“真实发生过什么”：时间、地点、人物、动作、证据、不确定性。</p>
+          <p>创作层才负责把这些事实转成四季结构、人物弧光、场景、台词和剧本。这样后面要写中国语境的青春成长故事时，素材来源不会乱。</p>
+        </div>
+      </section>
+    </div>
+  </main>
 
-const $ = (id) => document.getElementById(id);
+  <main id="configView" class="view">
+    <div class="grid-config">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>模型配置</h2>
+          <div class="sub">同一个服务、同一个端口，照片分析和整理共用这些配置</div>
+        </div>
+        <div class="block field-stack">
+          <div>
+            <label>模型供应商 Base URL</label>
+            <input id="visionBaseUrl" placeholder="">
+          </div>
+          <div class="two">
+            <div>
+              <label>模型</label>
+              <input id="visionModel" placeholder="">
+            </div>
+            <div>
+              <label>并发数</label>
+              <input id="concurrency" type="number" min="1" max="5" step="1">
+            </div>
+          </div>
+          <div>
+            <label>API Key</label>
+            <input id="apiKey" placeholder="只保存在本浏览器">
+          </div>
+          <div class="row">
+            <button id="saveConfig" class="primary">保存配置</button>
+            <button id="testProvider" class="ghost">测试模型</button>
+          </div>
+          <div class="status" id="configStatus">未测试</div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>提示词</h2>
+          <div class="sub">客观事实和整理归纳分开，后续主观创作不污染事实库</div>
+        </div>
+        <div class="block field-stack">
+          <div>
+            <label>客观事实采集提示词</label>
+            <textarea id="analysisPrompt"></textarea>
+          </div>
+          <div>
+            <label>整理归纳提示词</label>
+            <textarea id="timelinePrompt"></textarea>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
 
-function pendingItems() {
-  return state.items.filter(i => i.status === 'pending');
-}
+  <script>
+    const app = {
+      state: null,
+      timeline: null,
+      story: null,
+      logs: [],
+      selectedItemId: null,
+      selectedEventId: null,
+      season: 'all',
+      person: 'all',
+      theme: 'all',
+      visible: 220,
+      autoBusy: false,
+      queueRows: [],
+      rowHeight: 100,
+      logTimer: null,
+    };
 
-function activeItems() {
-  return state.items.filter(i => i.status !== 'excluded');
-}
+    const $ = (id) => document.getElementById(id);
+    const html = (value) => String(value ?? '').replace(/[&<>"']/g, (s) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+    const dateShort = (text) => String(text || '').slice(0, 16).replace(' ', ' · ');
 
-function configuredConcurrency() {
-  const value = Number.parseInt($('concurrency').value, 10);
-  if (!Number.isFinite(value)) return 4;
-  return Math.max(1, Math.min(5, value));
-}
+    async function fetchJson(url, options) {
+      const res = await fetch(url, options);
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || res.statusText);
+      return data;
+    }
 
-function directoryStats(index) {
-  const items = state.items.filter(i => (i.source_dir_index ?? 0) === index);
-  const active = items.filter(i => i.status !== 'excluded');
-  const pending = active.filter(i => i.status === 'pending');
-  return {total: items.length, active: active.length, excluded: items.length - active.length, pending: pending.length};
-}
+    async function loadAll() {
+      app.state = await fetchJson('/api/state');
+      app.timeline = await fetchJson('/api/timeline');
+      await loadLogs();
+      renderConfig();
+      renderAnalysis();
+      renderTimelineShell();
+      renderTimeline();
+      renderStory();
+    }
 
-function reviewableIndex(step) {
-  if (!state.items.length) return -1;
-  const start = state.items.findIndex(i => i.id === state.selectedId);
-  let i = start < 0 ? 0 : start;
-  for (let c = 0; c < state.items.length; c++) {
-    i = (i + step + state.items.length) % state.items.length;
-    if (state.items[i].status === 'pending') return i;
-  }
-  return -1;
-}
+    function switchView(id) {
+      document.querySelectorAll('.view').forEach((view) => view.classList.toggle('active', view.id === id));
+      document.querySelectorAll('.nav-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === id));
+      if (id === 'storyView' && !app.story) loadStory();
+    }
 
-function updateSelectedCount() {
-  $('selectedCount').textContent = `已选 ${state.selectedIds.size}`;
-}
+    function activeItems() {
+      return (app.state?.items || []).filter((item) => item.status !== 'excluded');
+    }
 
-function setMultiSelect(on) {
-  state.multiSelect = on;
-  document.body.classList.toggle('multi-select', on);
-  if (!on) state.selectedIds.clear();
-  updateSelectedCount();
-  renderList();
-}
+    function selectedItem() {
+      return (app.state?.items || []).find((item) => item.id === app.selectedItemId) || activeItems()[0] || null;
+    }
 
-function toggleSelected(id) {
-  if (state.selectedIds.has(id)) state.selectedIds.delete(id);
-  else state.selectedIds.add(id);
-  updateSelectedCount();
-  renderList();
-}
+    function configuredConcurrency() {
+      const value = Number.parseInt($('concurrency').value, 10);
+      return Number.isFinite(value) ? Math.max(1, Math.min(5, value)) : 4;
+    }
 
-async function excludeItems(ids) {
-  const unique = [...new Set(ids)].filter(Boolean);
-  if (!unique.length) return;
-  const resp = await fetch('/api/exclude', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ids: unique}),
-  }).then(r => r.json());
-  if (resp.error) {
-    $('analyzeStatus').textContent = resp.error;
-    return;
-  }
-  state.selectedIds.clear();
-  setMultiSelect(false);
-  renderState(resp.state);
-  if (unique.includes(state.selectedId)) {
-    await nextItem();
-  }
-}
+    function renderConfig() {
+      const config = app.timeline?.config || app.state?.config || {};
+      $('visionBaseUrl').value = config.vision_base_url || '';
+      $('visionModel').value = config.vision_model || '';
+      $('concurrency').value = config.concurrency || 5;
+      $('analysisPrompt').value = config.analysis_prompt || '';
+      $('timelinePrompt').value = config.timeline_prompt || '';
+      $('apiKey').value = localStorage.getItem('life_timeline_api_key') || '';
+    }
 
-async function scanNow(dirs) {
-  $('queueSummary').textContent = '扫描中...';
-  await saveConfig();
-  const resp = await fetch('/api/scan', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      takeout_dirs: dirs,
-      user_id: $('userId').value.trim(),
-      owner_hint: $('ownerHint').value.trim(),
-      vision_base_url: $('visionBaseUrl').value.trim(),
-      vision_model: $('visionModel').value.trim(),
-      auto_approve: $('autoApprove').value === 'true',
-      concurrency: configuredConcurrency(),
-    })
-  }).then(r => r.json());
-  if (resp.error) {
-    $('queueSummary').textContent = resp.error;
-    return;
-  }
-  renderState(resp);
-}
+    async function loadLogs() {
+      try {
+        const data = await fetchJson('/api/logs?limit=120');
+        app.logs = data.logs || [];
+        renderLogs();
+      } catch (_) {}
+    }
 
-function saveConfig() {
-  return fetch('/api/config', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      takeout_dirs: state.takeoutDirs,
-      user_id: $('userId').value.trim(),
-      owner_hint: $('ownerHint').value.trim(),
-      vision_base_url: $('visionBaseUrl').value.trim(),
-      vision_model: $('visionModel').value.trim(),
-      auto_approve: $('autoApprove').value === 'true',
-      concurrency: configuredConcurrency(),
-      api_key_saved: !!$('apiKey').value.trim(),
-    })
-  }).then(r => r.json()).then(data => {
-    renderState(data);
-    $('analyzeStatus').textContent = '配置已保存，刷新后会继续当前任务。';
-    return data;
-  });
-}
+    function renderLogs() {
+      $('logBox').innerHTML = app.logs.slice(-80).map((log) => `
+        <div class="log-line">[${html(log.time || '')}] ${html(log.event || 'info')} · ${html(log.message || '')}</div>
+      `).join('') || '<div class="log-line">暂无日志。</div>';
+      $('logBox').scrollTop = $('logBox').scrollHeight;
+    }
 
-function loadState() {
-  return fetch('/api/state').then(r => r.json()).then(renderState);
-}
-
-function renderState(data) {
-  if (data.config) {
-    state.takeoutDirs = Array.isArray(data.config.takeout_dirs) ? data.config.takeout_dirs.slice() : [];
-    $('userId').value = data.config.user_id || '';
-    $('ownerHint').value = data.config.owner_hint || '';
-    $('visionBaseUrl').value = data.config.vision_base_url || '';
-    $('visionModel').value = data.config.vision_model || '';
-    $('autoApprove').value = String(!!data.config.auto_approve);
-    $('concurrency').value = data.config.concurrency || 4;
-  }
-  if (Array.isArray(data.items)) {
-    state.items = data.items;
-  }
-  $('queueSummary').textContent = `${state.items.length} 张照片`;
-  $('cursorPill').textContent = `${pendingItems().length} 待审 / ${activeItems().length} 可用`;
-  updateSelectedCount();
-  renderDirectories();
-  renderList();
-  renderStrip();
-  renderSelected();
-  if (data.last_package) $('packageInfo').textContent = data.last_package;
-}
-
-function renderDirectories() {
-  $('directoryCount').textContent = `${state.takeoutDirs.length} 个目录`;
-  const list = $('directoryList');
-  list.innerHTML = '';
-  state.takeoutDirs.forEach((dir, index) => {
-    const stats = directoryStats(index);
-    const row = document.createElement('div');
-    row.className = 'directory-row';
-    row.innerHTML = `
-      <div>${index + 1}</div>
-      <div class="directory-path" title="${escapeHtml(dir)}">${escapeHtml(dir)}</div>
-      <button class="ghost scan-now" data-index="${index}">马上扫描</button>
-      <button class="ghost expand-dir" data-index="${index}">展开 ${stats.active}/${stats.total}</button>
-      <button class="ghost" data-index="${index}">删除</button>
-      <div class="dir-items"></div>
-    `;
-    row.querySelector('.scan-now').addEventListener('click', async () => {
-      await scanNow([dir]);
-    });
-    row.querySelector('.expand-dir').addEventListener('click', () => {
-      row.classList.toggle('open');
-      renderDirectoryItems(row.querySelector('.dir-items'), index);
-    });
-    row.querySelector('button:not(.scan-now):not(.expand-dir)').addEventListener('click', async () => {
-      state.takeoutDirs.splice(index, 1);
+    function renderAnalysis() {
+      const items = app.state?.items || [];
+      const active = activeItems();
+      const pending = active.filter((item) => item.status === 'pending');
+      const approved = active.filter((item) => item.status === 'approved');
+      const failed = active.filter((item) => String(item.ai_comment || '').includes('模型调用失败'));
+      $('totalItems').textContent = items.length;
+      $('pendingItems').textContent = pending.length;
+      $('approvedItems').textContent = approved.length;
+      $('failedItems').textContent = failed.length;
+      $('queueSummary').textContent = `${active.length} 个可用媒体，${pending.length} 个待分析。列表使用窗口渲染，几千张也不会一次性加载。`;
       renderDirectories();
-      await saveConfig();
-    });
-    list.appendChild(row);
-  });
-}
 
-function renderDirectoryItems(container, index) {
-  const items = state.items.filter(i => (i.source_dir_index ?? 0) === index);
-  container.innerHTML = '';
-  if (!items.length) {
-    container.innerHTML = '<div class="small">这个目录还没有扫描结果。</div>';
-    return;
-  }
-  items.forEach(item => {
-    const row = document.createElement('div');
-    row.className = 'dir-item' + (item.status === 'excluded' ? ' excluded' : '');
-    row.innerHTML = `
-      <img src="/api/media?id=${encodeURIComponent(item.id)}" loading="lazy">
-      <div>
-        <div class="title">${escapeHtml(item.taken_at_text)} · ${escapeHtml(item.title)}</div>
-        <div class="small">${escapeHtml(item.status)} · ${escapeHtml(item.album)}</div>
-      </div>
-      <button class="icon-btn" title="删除">🗑</button>
-    `;
-    row.querySelector('img').addEventListener('click', () => selectItem(item.id));
-    row.querySelector('button').addEventListener('click', () => excludeItems([item.id]));
-    container.appendChild(row);
-  });
-}
+      app.queueRows = active.slice().sort((a, b) => (a.taken_at || 0) - (b.taken_at || 0));
+      if (!app.selectedItemId && app.queueRows[0]) app.selectedItemId = app.queueRows[0].id;
+      renderQueueWindow();
+      renderSelectedItem();
+    }
 
-async function addDirectoryFromInput() {
-  const value = $('directoryInput').value.trim();
-  if (!value) return;
-  if (!state.takeoutDirs.includes(value)) {
-    state.takeoutDirs.push(value);
-  }
-  $('directoryInput').value = '';
-  renderDirectories();
-  await saveConfig();
-}
-
-function renderList() {
-  const list = $('list');
-  list.innerHTML = '';
-  let firstActiveSeen = false;
-  state.items.forEach((item) => {
-    const row = document.createElement('div');
-    row.className = 'item' + (item.id === state.selectedId ? ' active' : '') + (item.status === 'excluded' ? ' excluded' : '');
-    row.innerHTML = `
-      <input class="select-box" type="checkbox" ${state.selectedIds.has(item.id) ? 'checked' : ''}>
-      <img class="thumb" src="/api/media?id=${encodeURIComponent(item.id)}" loading="lazy">
-      <div class="meta">
-        <div class="title">${escapeHtml(item.taken_at_text)} · ${escapeHtml(item.album)}</div>
-        <div class="lines">
-          <span>${escapeHtml(item.title)}</span>
-          <span>${escapeHtml(item.location_text || '无GPS')}</span>
-          <span>${escapeHtml(item.status)}</span>
+    function renderDirectories() {
+      const dirs = app.state?.config?.takeout_dirs || [];
+      $('directoryList').innerHTML = dirs.length ? dirs.map((dir, index) => `
+        <div class="directory-row">
+          <span title="${html(dir)}">${index + 1}. ${html(dir)}</span>
+          <button class="bad remove-dir" data-index="${index}">删除</button>
         </div>
-      </div>
-      <button class="icon-btn" title="删除">🗑</button>
-    `;
-    let pressTimer = null;
-    row.addEventListener('pointerdown', () => {
-      pressTimer = setTimeout(() => {
-        setMultiSelect(true);
-        toggleSelected(item.id);
-      }, 550);
-    });
-    row.addEventListener('pointerup', () => clearTimeout(pressTimer));
-    row.addEventListener('pointercancel', () => clearTimeout(pressTimer));
-    row.querySelector('.select-box').addEventListener('click', (event) => {
-      event.stopPropagation();
-      toggleSelected(item.id);
-    });
-    row.querySelector('.icon-btn').addEventListener('click', (event) => {
-      event.stopPropagation();
-      excludeItems([item.id]);
-    });
-    row.addEventListener('click', () => {
-      if (state.multiSelect) {
-        toggleSelected(item.id);
-      } else {
-        selectItem(item.id);
+      `).join('') : '<div class="status">尚未添加目录。</div>';
+      document.querySelectorAll('.remove-dir').forEach((btn) => {
+        btn.onclick = () => removeDirectory(Number(btn.dataset.index));
+      });
+    }
+
+    function renderQueueWindow() {
+      const list = $('queueList');
+      const total = app.queueRows.length;
+      if (!total) {
+        list.innerHTML = '<div class="empty">没有扫描到媒体。</div>';
+        return;
       }
+      const scrollTop = list.scrollTop || 0;
+      const viewport = list.clientHeight || 600;
+      const start = Math.max(0, Math.floor(scrollTop / app.rowHeight) - 8);
+      const count = Math.ceil(viewport / app.rowHeight) + 18;
+      const end = Math.min(total, start + count);
+      const top = start * app.rowHeight;
+      const rows = app.queueRows.slice(start, end);
+      list.innerHTML = `
+        <div class="queue-spacer" style="height:${total * app.rowHeight}px">
+          <div class="queue-window" style="transform:translateY(${top}px)">
+            ${rows.map((item) => `
+              <article class="queue-item ${item.id === app.selectedItemId ? 'active' : ''}" data-id="${html(item.id)}">
+                <img src="/api/media?id=${encodeURIComponent(item.id)}" loading="lazy" alt="">
+                <div>
+                  <h3>${html(item.title)}</h3>
+                  <p>${html(item.taken_at_text)} · ${html(item.status)} · ${html(item.album)}</p>
+                </div>
+                <button class="bad delete-item" data-id="${html(item.id)}">删除</button>
+              </article>
+            `).join('')}
+          </div>
+        </div>`;
+      list.querySelectorAll('.queue-item').forEach((row) => {
+        row.onclick = (event) => {
+          if (event.target.classList.contains('delete-item')) return;
+          app.selectedItemId = row.dataset.id;
+          renderQueueWindow();
+          renderSelectedItem();
+        };
+      });
+      list.querySelectorAll('.delete-item').forEach((btn) => {
+        btn.onclick = (event) => {
+          event.stopPropagation();
+          excludeItem(btn.dataset.id);
+        };
+      });
+    }
+
+    function renderSelectedItem() {
+      const item = selectedItem();
+      if (!item) {
+        $('analysisMedia').style.display = 'none';
+        $('analysisTitle').textContent = '选择一张照片';
+        $('factText').value = '';
+        $('factStatus').textContent = '未选择。';
+        return;
+      }
+      app.selectedItemId = item.id;
+      $('analysisMedia').src = `/api/media?id=${encodeURIComponent(item.id)}`;
+      $('analysisMedia').style.display = 'block';
+      $('analysisTitle').textContent = item.title;
+      $('analysisSub').textContent = `${item.taken_at_text} · ${item.album} · ${item.time_source || 'unknown'}`;
+      $('factText').value = item.objective_facts || item.user_comment || item.ai_comment || '';
+      $('factStatus').textContent = `状态：${item.status}。事实描述会保存进 records.json。`;
+    }
+
+    async function saveConfig() {
+      const key = $('apiKey').value.trim();
+      localStorage.setItem('life_timeline_api_key', key);
+      app.state = await fetchJson('/api/config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          takeout_dirs: app.state?.config?.takeout_dirs || [],
+          vision_base_url: $('visionBaseUrl').value.trim(),
+          vision_model: $('visionModel').value.trim(),
+          concurrency: configuredConcurrency(),
+          analysis_prompt: $('analysisPrompt').value.trim(),
+          timeline_prompt: $('timelinePrompt').value.trim(),
+          api_key_saved: !!key,
+        }),
+      });
+      $('configStatus').textContent = '配置已保存。';
+      app.timeline = await fetchJson('/api/timeline');
+      renderConfig();
+      renderTimelineShell();
+      renderTimeline();
+    }
+
+    async function scanNow() {
+      await saveConfig();
+      $('analysisStatus').textContent = '扫描中，日志会实时更新...';
+      startLogPolling();
+      app.state = await fetchJson('/api/scan', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          takeout_dirs: app.state?.config?.takeout_dirs || [],
+          vision_base_url: $('visionBaseUrl').value.trim(),
+          vision_model: $('visionModel').value.trim(),
+          concurrency: configuredConcurrency(),
+        }),
+      });
+      app.timeline = await fetchJson('/api/timeline');
+      $('analysisStatus').textContent = '扫描完成。';
+      await loadLogs();
+      renderAnalysis();
+      renderTimelineShell();
+      renderTimeline();
+    }
+
+    function startLogPolling() {
+      if (app.logTimer) clearInterval(app.logTimer);
+      app.logTimer = setInterval(loadLogs, 1500);
+      setTimeout(() => {
+        if (app.logTimer) clearInterval(app.logTimer);
+        app.logTimer = null;
+      }, 120000);
+    }
+
+    async function addDirectory() {
+      const value = $('directoryInput').value.trim();
+      if (!value) return;
+      const dirs = app.state?.config?.takeout_dirs || [];
+      if (!dirs.includes(value)) dirs.push(value);
+      app.state.config.takeout_dirs = dirs;
+      $('directoryInput').value = '';
+      await saveConfig();
+      renderAnalysis();
+    }
+
+    async function removeDirectory(index) {
+      const data = await fetchJson('/api/remove_directory', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({index}),
+      });
+      app.state = data.state;
+      app.selectedItemId = null;
+      await loadLogs();
+      renderAnalysis();
+    }
+
+    async function analyzeItem(item) {
+      const data = await fetchJson('/api/analyze', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: item.id, api_key: $('apiKey').value.trim()}),
+      });
+      app.state = data.state;
+      return data.comment || '';
+    }
+
+    async function analyzeCurrent() {
+      const item = selectedItem();
+      if (!item) return;
+      $('analysisStatus').textContent = '正在提取客观事实...';
+      startLogPolling();
+      const comment = await analyzeItem(item);
+      $('analysisStatus').textContent = '当前媒体分析完成。';
+      app.timeline = await fetchJson('/api/timeline');
+      await loadLogs();
+      renderAnalysis();
+      renderTimelineShell();
+      renderTimeline();
+      $('factText').value = comment;
+    }
+
+    async function autoAnalyze() {
+      if (app.autoBusy) return;
+      app.autoBusy = true;
+      let totalChanged = 0;
+      let round = 0;
+      startLogPolling();
+      try {
+        while (true) {
+          const pending = activeItems().filter((item) => item.status === 'pending').slice(0, configuredConcurrency());
+          if (!pending.length) break;
+          round += 1;
+          $('analysisStatus').textContent = `批量分析中：第 ${round} 轮，本轮 ${pending.length} 个媒体。`;
+          const data = await fetchJson('/api/analyze_batch', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              ids: pending.map((item) => item.id),
+              api_key: $('apiKey').value.trim(),
+              concurrency: configuredConcurrency(),
+              auto_approve: true,
+            }),
+          });
+          app.state = data.state;
+          totalChanged += data.changed || 0;
+          await loadLogs();
+          renderAnalysis();
+          if (!data.changed && !(data.results || []).some((item) => item.applied)) break;
+          await new Promise((resolve) => setTimeout(resolve, 120));
+        }
+        app.timeline = await fetchJson('/api/timeline');
+        $('analysisStatus').textContent = totalChanged ? `批量完成并自动确认 ${totalChanged} 个媒体。` : '没有待分析媒体，或模型没有返回可确认结果。';
+        renderAnalysis();
+        renderTimelineShell();
+        renderTimeline();
+      } finally {
+        app.autoBusy = false;
+      }
+    }
+
+    async function updateSelected(payload) {
+      const item = selectedItem();
+      if (!item) return;
+      app.state = await fetchJson('/api/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: item.id, ...payload}),
+      });
+      app.timeline = await fetchJson('/api/timeline');
+      renderAnalysis();
+      renderTimelineShell();
+      renderTimeline();
+    }
+
+    async function excludeItem(id) {
+      const data = await fetchJson('/api/exclude', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ids: [id]}),
+      });
+      app.state = data.state;
+      if (app.selectedItemId === id) app.selectedItemId = null;
+      renderAnalysis();
+    }
+
+    function uniqueThemes() {
+      return Object.keys(app.timeline?.stats?.themes || {});
+    }
+
+    function renderTimelineShell() {
+      const data = app.timeline;
+      if (!data) return;
+      $('eventCount').textContent = data.stats.events;
+      $('fixedCount').textContent = data.stats.time_fixed;
+      $('subtitle').textContent = `${data.stats.events} 段事实记忆，${data.stats.time_fixed} 条错误时间已修正`;
+      const years = Object.keys(data.stats.years || {}).map(Number);
+      if (years.length) {
+        $('yearRange').min = Math.min(...years);
+        $('yearRange').max = Math.max(...years);
+        if (!Number($('yearRange').value)) $('yearRange').value = Math.max(...years);
+      }
+      $('seasonChips').innerHTML = `<button class="chip ${app.season === 'all' ? 'active' : ''}" data-id="all">全部</button>` +
+        data.seasons.map((season) => `<button class="chip ${app.season === season.id ? 'active' : ''}" data-id="${html(season.id)}">${html(season.label)} · ${season.count}</button>`).join('');
+      $('seasonChips').querySelectorAll('button').forEach((btn) => {
+        btn.onclick = () => { app.season = btn.dataset.id; app.visible = 220; renderTimelineShell(); renderTimeline(); };
+      });
+      $('peopleList').innerHTML = data.people.slice(0, 12).map((person) => `
+        <button class="person ${app.person === person.id ? 'active' : ''}" data-id="${html(person.id)}">
+          <span>${html(person.name)}<br><small>${html(person.role)}</small></span><b>${person.count}</b>
+        </button>
+      `).join('');
+      $('peopleList').querySelectorAll('button').forEach((btn) => {
+        btn.onclick = () => { app.person = app.person === btn.dataset.id ? 'all' : btn.dataset.id; app.visible = 220; renderTimelineShell(); renderTimeline(); };
+      });
+      $('themeChips').innerHTML = `<button class="chip ${app.theme === 'all' ? 'active' : ''}" data-id="all">全部</button>` +
+        uniqueThemes().slice(0, 14).map((theme) => `<button class="chip ${app.theme === theme ? 'active' : ''}" data-id="${html(theme)}">${html(theme)}</button>`).join('');
+      $('themeChips').querySelectorAll('button').forEach((btn) => {
+        btn.onclick = () => { app.theme = btn.dataset.id; app.visible = 220; renderTimelineShell(); renderTimeline(); };
+      });
+      const current = $('storySeason').value || 'all';
+      $('storySeason').innerHTML = '<option value="all">全四季</option>' + data.seasons.map((season) => `
+        <option value="${html(season.id)}">${html(season.label)}</option>
+      `).join('');
+      $('storySeason').value = [...$('storySeason').options].some((option) => option.value === current) ? current : 'all';
+    }
+
+    function selectedEvent() {
+      return app.timeline?.events?.find((event) => event.id === app.selectedEventId) || null;
+    }
+
+    function filteredEvents() {
+      const q = $('search').value.trim().toLowerCase();
+      const maxYear = Number($('yearRange').value || $('yearRange').max);
+      let rows = (app.timeline?.events || []).filter((event) => {
+        if (event.year > maxYear) return false;
+        if (app.season !== 'all' && event.season_id !== app.season) return false;
+        if (app.person !== 'all' && !event.people.some((p) => p.id === app.person)) return false;
+        if (app.theme !== 'all' && !event.themes.includes(app.theme)) return false;
+        if (q) {
+          const hay = [event.title, event.summary, event.album, event.location, event.path, event.season, ...event.themes, ...event.people.map((p) => p.name)].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if ($('sortMode').value === 'desc') rows = rows.slice().reverse();
+      return rows;
+    }
+
+    function renderTimeline() {
+      const rows = filteredEvents();
+      $('yearLabel').textContent = `显示到 ${$('yearRange').value} 年 · ${rows.length} 段`;
+      const list = rows.slice(0, app.visible);
+      let lastYear = null;
+      $('timeline').innerHTML = list.map((event) => {
+        const yearHead = event.year !== lastYear ? `<div class="year-band">${event.year}</div>` : '';
+        lastYear = event.year;
+        const people = event.people.filter((p) => p.id !== 'me').slice(0, 3).map((p) => `<span class="tag">${html(p.name)}</span>`).join('');
+        const fixed = event.time_fixed ? '<span class="tag warn">文件名纠时</span>' : '';
+        return `${yearHead}
+          <article class="event">
+            <div class="event-time">${html(dateShort(event.taken_at_text))}</div>
+            <div class="event-card ${event.id === app.selectedEventId ? 'active' : ''}" data-id="${html(event.id)}">
+              <h3>${html(event.title)}</h3>
+              <p>${html(event.summary)}</p>
+              <div class="meta-line">
+                <span class="tag">${html(event.season)}</span>
+                ${event.themes.slice(0, 3).map((theme) => `<span class="tag">${html(theme)}</span>`).join('')}
+                ${people}${fixed}
+              </div>
+            </div>
+          </article>`;
+      }).join('') || '<div class="panel empty">没有匹配的记忆。</div>';
+      $('timeline').querySelectorAll('.event-card').forEach((card) => {
+        card.onclick = () => {
+          app.selectedEventId = card.dataset.id;
+          renderTimeline();
+          renderDetail(selectedEvent());
+        };
+      });
+      $('loadMore').style.display = rows.length > app.visible ? 'inline-flex' : 'none';
+      renderDetail(selectedEvent() || rows[0]);
+    }
+
+    function renderDetail(event) {
+      if (!event) return;
+      app.selectedEventId = event.id;
+      $('detailTitle').textContent = event.title;
+      $('detailSub').textContent = `${event.taken_at_text} · ${event.season}`;
+      $('detailSummary').textContent = event.summary;
+      $('detailTags').innerHTML = [
+        ...event.themes.map((theme) => `<span class="tag">${html(theme)}</span>`),
+        ...event.people.map((person) => `<span class="tag">${html(person.name)}</span>`),
+        event.time_fixed ? '<span class="tag warn">1980 时间已修正</span>' : '',
+      ].join('');
+      $('detailKv').innerHTML = `
+        <div>地点</div><div>${html(event.location || '未识别')}</div>
+        <div>相册</div><div>${html(event.album || '-')}</div>
+        <div>来源</div><div>${html(event.time_source || '-')}</div>
+        <div>文件</div><div>${html(event.path || '-')}</div>
+      `;
+    }
+
+    async function loadStory() {
+      const data = await fetchJson('/api/story_project');
+      app.story = data.project?.seed ? data.project : {seed: await fetchJson('/api/story_seed')};
+      renderStory();
+    }
+
+    function renderStory() {
+      if (!app.story) {
+        $('storyOutput').innerHTML = '<div class="empty">点击刷新种子或调用模型生成。</div>';
+        return;
+      }
+      const seed = app.story.seed || app.story;
+      const seasons = seed.seasons || [];
+      const generated = [
+        app.story.outline ? `<section class="story-season"><h3>四季规划</h3><p>${html(app.story.outline)}</p></section>` : '',
+        app.story.episodes_text ? `<section class="story-season"><h3>8集大纲</h3><p>${html(app.story.episodes_text)}</p></section>` : '',
+        app.story.dialogue ? `<section class="story-season"><h3>台词草稿</h3><p>${html(app.story.dialogue)}</p></section>` : '',
+        app.story.script ? `<section class="story-season"><h3>剧本草稿</h3><p>${html(app.story.script)}</p></section>` : '',
+      ].join('');
+      $('storyOutput').innerHTML = generated + seasons.map((season) => `
+        <section class="story-season">
+          <h3>${html(season.label)}</h3>
+          <div class="sub">${html(season.desc)} · ${season.count} 条事实</div>
+          <div class="meta-line">
+            ${season.themes.map((theme) => `<span class="tag">${html(theme)}</span>`).join('')}
+            ${season.people.map((person) => `<span class="tag">${html(person)}</span>`).join('')}
+          </div>
+          <ul>
+            ${season.beats.map((beat) => `<li>${html(beat.date)}：${html(beat.title)}</li>`).join('')}
+          </ul>
+        </section>
+      `).join('');
+    }
+
+    async function generateStory(mode) {
+      $('storyStatus').textContent = `正在调用模型生成：${mode}...`;
+      startLogPolling();
+      const data = await fetchJson('/api/generate_story', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          mode,
+          season_id: $('storySeason').value,
+          api_key: $('apiKey').value.trim(),
+        }),
+      });
+      app.story = data.project;
+      $('storyStatus').textContent = data.source === 'model' ? '模型生成完成，已保存TXT。' : '模型不可用，已用本地规则生成草稿并保存TXT。';
+      await loadLogs();
+      renderStory();
+    }
+
+    async function generateAllStory() {
+      for (const mode of ['outline', 'episodes', 'dialogue', 'script']) {
+        await generateStory(mode);
+      }
+    }
+
+    async function testProvider() {
+      $('configStatus').textContent = '正在测试模型接口...';
+      try {
+        const data = await fetchJson('/api/provider_test', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            vision_base_url: $('visionBaseUrl').value.trim(),
+            vision_model: $('visionModel').value.trim(),
+            api_key: $('apiKey').value.trim(),
+          }),
+        });
+        $('configStatus').textContent = data.usable ? '模型可用。' : `接口可连接，但当前不可用：${data.message || '没有返回 OK'}`;
+      } catch (err) {
+        $('configStatus').textContent = `测试失败：${err.message}`;
+      }
+    }
+
+    async function importDataset() {
+      $('importStatus').textContent = '正在读取数据...';
+      try {
+        let text = $('datasetText').value.trim();
+        const file = $('datasetFile').files[0];
+        if (file) text = await file.text();
+        if (!text) throw new Error('请选择文件或粘贴 JSON');
+        const result = await fetchJson('/api/import_dataset', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({dataset: JSON.parse(text)}),
+        });
+        $('importStatus').textContent = `导入完成：新增 ${result.added}，更新 ${result.updated}，重复 ${result.duplicate}。`;
+        app.timeline = result.timeline;
+        renderTimelineShell();
+        renderTimeline();
+      } catch (err) {
+        $('importStatus').textContent = `导入失败：${err.message}`;
+      }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => btn.onclick = () => switchView(btn.dataset.view));
+    $('queueList').addEventListener('scroll', () => requestAnimationFrame(renderQueueWindow));
+    $('addDirectory').onclick = addDirectory;
+    $('scanBtn').onclick = scanNow;
+    $('analyzeCurrent').onclick = analyzeCurrent;
+    $('autoAnalyze').onclick = autoAnalyze;
+    $('approveFact').onclick = () => updateSelected({status: 'approved', user_comment: $('factText').value.trim(), objective_facts: $('factText').value.trim()});
+    $('skipFact').onclick = () => updateSelected({status: 'skipped', user_comment: $('factText').value.trim(), objective_facts: $('factText').value.trim()});
+    $('rejectFact').onclick = () => { const item = selectedItem(); if (item) excludeItem(item.id); };
+    $('saveConfig').onclick = saveConfig;
+    $('testProvider').onclick = testProvider;
+    $('importDataset').onclick = importDataset;
+    $('refreshStory').onclick = loadStory;
+    $('generateOutline').onclick = () => generateStory('outline');
+    $('generateEpisodes').onclick = () => generateStory('episodes');
+    $('generateDialogue').onclick = () => generateStory('dialogue');
+    $('generateScript').onclick = () => generateStory('script');
+    $('generateAll').onclick = generateAllStory;
+    $('downloadStory').onclick = () => { window.location.href = '/api/download_story'; };
+    $('loadMore').onclick = () => { app.visible += 220; renderTimeline(); };
+    $('clearFilters').onclick = () => {
+      app.season = 'all';
+      app.person = 'all';
+      app.theme = 'all';
+      $('search').value = '';
+      $('yearRange').value = $('yearRange').max;
+      app.visible = 220;
+      renderTimelineShell();
+      renderTimeline();
+    };
+    $('search').addEventListener('input', () => { app.visible = 220; renderTimeline(); });
+    $('yearRange').addEventListener('input', () => { app.visible = 220; renderTimeline(); });
+    $('sortMode').addEventListener('change', () => { app.visible = 220; renderTimeline(); });
+    $('apiKey').addEventListener('input', () => localStorage.setItem('life_timeline_api_key', $('apiKey').value.trim()));
+    $('directoryInput').addEventListener('keydown', (event) => { if (event.key === 'Enter') addDirectory(); });
+
+    loadAll().catch((err) => {
+      $('subtitle').textContent = `读取失败：${err.message}`;
+      $('queueList').innerHTML = `<div class="empty">${html(err.message)}</div>`;
     });
-    list.appendChild(row);
-    if (!firstActiveSeen && item.status !== 'excluded') {
-      firstActiveSeen = true;
-      if (!state.selectedId) state.selectedId = item.id;
-    }
-  });
-}
-
-function renderStrip() {
-  const strip = $('queueStrip');
-  strip.innerHTML = '';
-  const current = currentItem();
-  const currentIndex = current ? Math.max(0, state.items.findIndex(i => i.id === current.id)) : 0;
-  state.items.slice(currentIndex, currentIndex + 80).filter(item => item.status !== 'excluded').forEach(item => {
-    const cell = document.createElement('div');
-    cell.className = 'strip-thumb' + (current && current.id === item.id ? ' active' : '');
-    cell.innerHTML = `
-      <img src="/api/media?id=${encodeURIComponent(item.id)}" loading="lazy">
-      <span>${escapeHtml(item.taken_at_text.slice(5, 16))}</span>
-    `;
-    cell.addEventListener('click', () => selectItem(item.id));
-    strip.appendChild(cell);
-  });
-}
-
-function currentItem() {
-  return state.items.find(i => i.id === state.selectedId) || null;
-}
-
-function renderSelected() {
-  const item = currentItem();
-  if (!item) {
-    $('detailTitle').textContent = '未选择照片';
-    $('detailSub').textContent = '先扫描相册目录，然后点一张照片。';
-    $('preview').style.display = 'none';
-    $('previewEmpty').style.display = 'block';
-    $('kv').innerHTML = '';
-    $('comment').value = '';
-    $('statusPill').textContent = 'pending';
-    return;
-  }
-  if (item.status === 'excluded') {
-    $('detailTitle').textContent = item.title;
-    $('detailSub').textContent = '这张已经被排除，不会分析、上传或打包。';
-  } else {
-    $('detailTitle').textContent = item.title;
-    $('detailSub').textContent = item.path;
-  }
-  $('preview').src = '/api/media?id=' + encodeURIComponent(item.id);
-  $('preview').style.display = 'block';
-  $('previewEmpty').style.display = 'none';
-  $('kv').innerHTML = `
-    <div>时间</div><div>${escapeHtml(item.taken_at_text)}</div>
-    <div>相册</div><div>${escapeHtml(item.album)}</div>
-    <div>类型</div><div>${escapeHtml(item.kind)}</div>
-    <div>时间来源</div><div>${escapeHtml(item.time_source || 'unknown')}</div>
-    <div>目录</div><div>${escapeHtml(((item.source_dir_index ?? 0) + 1) + '. ' + (item.source_dir || ''))}</div>
-    <div>GPS</div><div>${escapeHtml(item.location_text || '无')}</div>
-    <div>尺寸</div><div>${escapeHtml((item.width || '-') + ' × ' + (item.height || '-'))}</div>
-    <div>状态</div><div>${escapeHtml(item.status)}</div>
-  `;
-  $('comment').value = item.user_comment || item.ai_comment || '';
-  $('statusPill').textContent = item.status;
-  $('analyzeStatus').textContent = item.ai_comment ? '已生成评论。' : '等待生成。';
-  renderList();
-  renderStrip();
-}
-
-function selectItem(id) {
-  state.selectedId = id;
-  renderSelected();
-}
-
-function escapeHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, s => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[s]));
-}
-
-function updateItem(payload) {
-  return fetch('/api/update', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(payload),
-  }).then(r => r.json()).then(renderState);
-}
-
-async function analyzeCurrent() {
-  const item = currentItem();
-  if (!item) return;
-  if (item.status === 'excluded') {
-    $('analyzeStatus').textContent = '这张已删除/排除，不会上传分析。';
-    return;
-  }
-  $('analyzeStatus').textContent = '正在分析...';
-  const apiKey = $('apiKey').value.trim();
-  const base = $('visionBaseUrl').value.trim();
-  const model = $('visionModel').value.trim();
-  if (!base || !model) {
-    $('analyzeStatus').textContent = '未配置模型，已用保守评论。';
-  }
-  const resp = await fetch('/api/analyze', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      id: item.id,
-      api_key: apiKey,
-    }),
-  }).then(r => r.json());
-  if (resp.error) {
-    $('analyzeStatus').textContent = resp.error;
-    return;
-  }
-  $('comment').value = resp.comment || '';
-  $('analyzeStatus').textContent = '已生成评论，记得确认。';
-  await refreshSilently();
-}
-
-async function approveCurrent(fromAuto=false) {
-  const item = currentItem();
-  if (!item) return;
-  if (item.status === 'excluded') return nextItem();
-  const comment = $('comment').value.trim();
-  await updateItem({
-    id: item.id,
-    status: 'approved',
-    user_comment: comment || item.ai_comment || '',
-  });
-  $('analyzeStatus').textContent = fromAuto ? '自动收进回忆。' : '已收进回忆。';
-  await nextItem();
-}
-
-async function skipCurrent() {
-  const item = currentItem();
-  if (!item) return;
-  await updateItem({id: item.id, status: 'skipped'});
-  await nextItem();
-}
-
-async function rejectCurrent() {
-  const item = currentItem();
-  if (!item) return;
-  await updateItem({id: item.id, status: 'rejected'});
-  await nextItem();
-}
-
-function nextPendingIndex(step) {
-  return reviewableIndex(step);
-}
-
-async function nextItem() {
-  const idx = nextPendingIndex(1);
-  if (idx >= 0) selectItem(state.items[idx].id);
-}
-
-async function prevItem() {
-  const idx = nextPendingIndex(-1);
-  if (idx >= 0) selectItem(state.items[idx].id);
-}
-
-async function autoLoop() {
-  if (!state.auto || state.autoBusy) return;
-  state.autoBusy = true;
-  try {
-    const pending = pendingItems();
-    if (!pending.length) {
-      setAuto(false);
-      return;
-    }
-    const concurrency = configuredConcurrency();
-    const batch = pending.slice(0, concurrency);
-    if (!batch.length) {
-      setAuto(false);
-      return;
-    }
-    if (!currentItem() || currentItem().status !== 'pending') {
-      selectItem(batch[0].id);
-    }
-    $('analyzeStatus').textContent = `自动识别中：本轮 ${batch.length} 张，并发上限 ${concurrency}。`;
-    const resp = await fetch('/api/analyze_batch', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        ids: batch.map(item => item.id),
-        api_key: $('apiKey').value.trim(),
-        concurrency,
-        auto_approve: true,
-      }),
-    }).then(r => r.json());
-    if (resp.error) {
-      $('analyzeStatus').textContent = resp.error;
-      setAuto(false);
-      return;
-    }
-    renderState(resp.state || resp);
-    const next = pendingItems()[0];
-    if (next) selectItem(next.id);
-    $('analyzeStatus').textContent = `本轮完成 ${resp.changed || 0} 张，已自动收进回忆。`;
-  } finally {
-    state.autoBusy = false;
-    if (state.auto) {
-      setTimeout(autoLoop, 200);
-    }
-  }
-}
-
-function setAuto(on) {
-  state.auto = on;
-  $('autoBtn').textContent = on ? '自动暂停' : '自动开始';
-  if (on) {
-    autoLoop();
-  }
-}
-
-async function packageApproved() {
-  $('packageInfo').textContent = '正在打包...';
-  const resp = await fetch('/api/package', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({only_unpacked: false}),
-  }).then(r => r.json());
-  if (resp.error) {
-    $('packageInfo').textContent = resp.error;
-    return;
-  }
-  $('packageInfo').textContent = resp.output;
-  await refreshSilently();
-}
-
-async function refreshSilently() {
-  const data = await fetch('/api/state').then(r => r.json());
-  renderState(data);
-  const item = currentItem();
-  if (item) {
-    $('comment').value = item.user_comment || item.ai_comment || $('comment').value;
-  }
-}
-
-$('saveConfig').onclick = saveConfig;
-$('scanBtn').onclick = async () => {
-  $('queueSummary').textContent = '扫描中...';
-  await saveConfig();
-  const resp = await fetch('/api/scan', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      takeout_dirs: state.takeoutDirs,
-      user_id: $('userId').value.trim(),
-      owner_hint: $('ownerHint').value.trim(),
-      vision_base_url: $('visionBaseUrl').value.trim(),
-      vision_model: $('visionModel').value.trim(),
-      auto_approve: $('autoApprove').value === 'true',
-      concurrency: configuredConcurrency(),
-    })
-  }).then(r => r.json());
-  if (resp.error) {
-    $('queueSummary').textContent = resp.error;
-    return;
-  }
-  renderState(resp);
-  if (!state.selectedId && state.items.length) selectItem(state.items[0].id);
-};
-$('analyzeBtn').onclick = analyzeCurrent;
-$('approveBtn').onclick = () => approveCurrent(false);
-$('skipBtn').onclick = skipCurrent;
-$('rejectBtn').onclick = rejectCurrent;
-$('prevBtn').onclick = prevItem;
-$('nextBtn').onclick = nextItem;
-$('autoBtn').onclick = async () => {
-  if (!state.auto) {
-    $('autoApprove').value = 'true';
-    await saveConfig();
-  }
-  setAuto(!state.auto);
-};
-$('packageBtn').onclick = packageApproved;
-$('addDirectory').onclick = addDirectoryFromInput;
-$('directoryInput').addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') addDirectoryFromInput();
-});
-$('toggleDirectories').onclick = () => {
-  const collapsed = $('directoryList').classList.toggle('collapsed');
-  $('toggleDirectories').textContent = collapsed ? '展开列表' : '收起列表';
-  localStorage.setItem('memex_directory_list_collapsed', collapsed ? '1' : '0');
-};
-$('toggleConfig').onclick = () => {
-  const bar = $('configBar');
-  const collapsed = document.body.classList.toggle('config-collapsed');
-  bar.classList.toggle('collapsed', collapsed);
-  $('toggleConfig').textContent = collapsed ? '展开配置' : '收起配置';
-  localStorage.setItem('memex_config_collapsed', collapsed ? '1' : '0');
-};
-$('bulkDelete').onclick = () => excludeItems([...state.selectedIds]);
-$('selectAllVisible').onclick = () => {
-  state.items.filter(i => i.status !== 'excluded').forEach(i => state.selectedIds.add(i.id));
-  updateSelectedCount();
-  renderList();
-};
-$('exitMulti').onclick = () => setMultiSelect(false);
-$('comment').addEventListener('input', () => {
-  const item = currentItem();
-  if (!item) return;
-  item.user_comment = $('comment').value;
-  updateItem({id: item.id, user_comment: item.user_comment});
-});
-
-$('apiKey').value = localStorage.getItem('memex_api_key') || '';
-$('apiKey').addEventListener('input', () => {
-  localStorage.setItem('memex_api_key', $('apiKey').value.trim());
-});
-
-loadState().then(() => {
-  const item = currentItem();
-  if (item) renderSelected();
-  if (localStorage.getItem('memex_config_collapsed') === '1') {
-    $('toggleConfig').click();
-  }
-  if (localStorage.getItem('memex_directory_list_collapsed') === '1') {
-    $('toggleDirectories').click();
-  }
-});
-</script>
+  </script>
 </body>
 </html>

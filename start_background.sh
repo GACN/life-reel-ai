@@ -1,4 +1,4 @@
-#!/data/data/com.termux/files/usr/bin/sh
+#!/usr/bin/env sh
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -14,7 +14,7 @@ fi
 if [ -f "$PID_FILE" ]; then
   PID="$(cat "$PID_FILE" 2>/dev/null || true)"
   if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
-    echo "already running: http://127.0.0.1:8765 pid=$PID"
+    echo "already running: http://127.0.0.1:${PORT:-8765} pid=$PID"
     exit 0
   fi
 fi
@@ -26,4 +26,4 @@ else
 fi
 PID="$!"
 echo "$PID" > "$PID_FILE"
-echo "started: http://127.0.0.1:8765 pid=$PID log=$LOG_FILE"
+echo "started: http://127.0.0.1:${PORT:-8765} pid=$PID log=$LOG_FILE"
